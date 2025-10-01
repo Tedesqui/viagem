@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planejador de Viagens Personalizado com IA</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f4f8;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { color: #1e3a8a; text-align: center; }
+        .planner-form {
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+        }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .form-group { display: flex; flex-direction: column; }
+        .full-width { grid-column: 1 / -1; }
+        label { font-weight: 500; margin-bottom: 8px; color: #4a5568; }
+        input, select, textarea {
+            padding: 12px;
+            border: 1px solid #cbd5e0;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: 'Poppins', sans-serif;
+        }
+        textarea { resize: vertical; min-height: 80px; }
+        button {
+            background-color: #2563eb;
+            color: white;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            width: 100%;
+        }
+        button:hover { background-color: #1d4ed8; }
+        #results-container { display: none; }
+        .loading { text-align: center; padding: 40px; font-size: 1.2em; }
+        .itinerary-header { text-align: center; margin-bottom: 20px; }
+        .day-card {
+            background: #fff;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+        .day-header {
+            background-color: #1e3a8a;
+            color: white;
+            padding: 15px;
+            font-weight: 700;
+        }
+        .activity {
+            padding: 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .activity:last-child { border-bottom: none; }
+        .activity h4 { margin: 0 0 5px 0; color: #2563eb; }
+        .activity strong { color: #4a5568; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>✈️ Planejador de Viagens Personalizado</h1>
+        <form id="trip-form" class="planner-form">
+            <div class="form-grid">
+                <div class="form-group full-width">
+                    <label for="destino">Qual o seu destino?</label>
+                    <input type="text" id="destino" required placeholder="Ex: Roma, Itália">
+                </div>
+                <div class="form-group">
+                    <label for="data_inicio">Data de Início</label>
+                    <input type="date" id="data_inicio" required>
+                </div>
+                <div class="form-group">
+                    <label for="data_fim">Data de Fim</label>
+                    <input type="date" id="data_fim" required>
+                </div>
+                <div class="form-group">
+                    <label for="orcamento">Orçamento</label>
+                    <select id="orcamento">
+                        <option value="Econômico">Econômico</option>
+                        <option value="Moderado" selected>Moderado</option>
+                        <option value="Luxo">Luxo</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="ritmo">Ritmo da Viagem</label>
+                    <select id="ritmo">
+                        <option value="Relaxado">Relaxado</option>
+                        <option value="Moderado" selected>Moderado</option>
+                        <option value="Intenso">Intenso</option>
+                    </select>
+                </div>
+                <div class="form-group full-width">
+                    <label for="interesses">Quais são seus interesses? (separados por vírgula)</label>
+                    <textarea id="interesses" placeholder="Ex: história, gastronomia, arte, vida noturna, praias"></textarea>
+                </div>
+                <div class="form-group full-width">
+                    <button type="submit">Gerar Roteiro Mágico ✨</button>
+                </div>
+            </div>
+        </form>
+
+        <div id="loading" class="loading" style="display: none;">
+            Montando o roteiro dos seus sonhos... Por favor, aguarde. 🌍
+        </div>
+        <div id="results-container"></div>
+    </div>
+
+    <script>
+        const tripForm = document.getElementById('trip-form');
+        const resultsContainer = document.getElementById('results-container');
+        const loadingDiv = document.getElementById('loading');
+
+        tripForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const formData = {
+                destino: document.getElementById('destino').value,
+                data_inicio: document.getElementById('data_inicio').value,
+                data_fim: document.getElementById('data_fim').value,
+                orcamento: document.getElementById('orcamento').value,
+                interesses: document.getElementById('interesses').value,
+                ritmo: document.getElementById('ritmo').value,
+            };
+
+            resultsContainer.style.display = 'none';
+            loadingDiv.style.display = 'block';
+
+            try {
+                const response = await fetch('/api/generate-trip', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData),
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Erro na API: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                renderItinerary(data);
+
+            } catch (error) {
+                resultsContainer.innerHTML = `<p style="color: red; text-align: center;">Ocorreu um erro ao gerar seu roteiro. Tente novamente.</p>`;
+                resultsContainer.style.display = 'block';
+            } finally {
+                loadingDiv.style.display = 'none';
+            }
+        });
+
+        function renderItinerary(data) {
+            let html = `<div class="itinerary-header"><h2>${data.titulo_roteiro}</h2><p>${data.resumo_viagem}</p></div>`;
+
+            data.roteiro_diario.forEach(day => {
+                let activitiesHTML = day.atividades.map(activity => `
+                    <div class="activity">
+                        <h4>${activity.titulo}</h4>
+                        <strong>${activity.horario}</strong>
+                        <p>${activity.descricao}</p>
+                    </div>
+                `).join('');
+
+                html += `
+                    <div class="day-card">
+                        <div class="day-header">
+                            Dia ${day.dia} (${day.data}): ${day.titulo_dia}
+                        </div>
+                        ${activitiesHTML}
+                    </div>
+                `;
+            });
+            
+            resultsContainer.innerHTML = html;
+            resultsContainer.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

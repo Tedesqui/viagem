@@ -1,0 +1,9 @@
+{
+    "name": "travel-planner-ai-backend",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Backend para o Planejador de Viagens Personalizado com IA",
+    "dependencies": {
+        "openai": "^4.0.0"
+    }
+}
