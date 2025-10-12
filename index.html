@@ -6,15 +6,28 @@
     <title>Planejador de Viagens Personalizado com IA</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap');
+        
+        /* Adicionado para um melhor controle de layout */
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: 'Poppins', sans-serif;
             background-color: #f0f4f8;
             color: #333;
             margin: 0;
-            padding: 20px;
+            padding: 0; /* Removido o padding do corpo */
         }
-        .container { max-width: 800px; margin: 0 auto; }
+
+        .container { 
+            max-width: 800px; 
+            margin: 0 auto; 
+            padding: 20px; /* Adicionado padding ao container */
+        }
+
         h1 { color: #1e3a8a; text-align: center; }
+        
         .planner-form {
             background: #fff;
             padding: 25px;
@@ -32,6 +45,7 @@
             border-radius: 8px;
             font-size: 16px;
             font-family: 'Poppins', sans-serif;
+            width: 100%; /* Garante que os inputs não ultrapassem o container */
         }
         textarea { resize: vertical; min-height: 80px; }
         button {
@@ -71,16 +85,24 @@
         .activity h4 { margin: 0 0 5px 0; color: #2563eb; }
         .activity strong { color: #4a5568; }
 
-        /* --- CORREÇÃO PARA CELULAR --- */
+        /* --- CORREÇÃO REFINADA PARA CELULAR --- */
         @media (max-width: 768px) {
+            .container {
+                width: 100%;
+                padding: 15px; /* Um padding um pouco menor para telas pequenas */
+            }
+
             .form-grid {
                 grid-template-columns: 1fr; /* Muda o grid para uma única coluna */
             }
-            body {
-                padding: 10px; /* Reduz o espaçamento nas laterais */
-            }
+            
             h1 {
-                font-size: 1.8em; /* Ajusta o tamanho do título principal */
+                font-size: 1.5em; /* Ajusta o título para telas menores */
+                line-height: 1.2;
+            }
+
+            .planner-form {
+                padding: 20px;
             }
         }
     </style>
@@ -135,7 +157,7 @@
     </div>
 
     <script>
-        // O seu JavaScript continua aqui, sem alterações.
+        // Seu JavaScript continua o mesmo
         const tripForm = document.getElementById('trip-form');
         const resultsContainer = document.getElementById('results-container');
         const loadingDiv = document.getElementById('loading');
@@ -152,22 +174,16 @@
             resultsContainer.style.display = 'none';
             loadingDiv.style.display = 'block';
             try {
-                // Simulação de chamada de API para demonstração
-                // Substitua este trecho pela sua chamada real
-                await new Promise(resolve => setTimeout(resolve, 2000)); 
-                const mockData = {
-                    titulo_roteiro: `Roteiro Mágico para ${formData.destino}`,
-                    resumo_viagem: "Uma aventura inesquecível, combinando cultura, gastronomia e paisagens deslumbrantes.",
-                    roteiro_diario: [
-                        { dia: 1, data: "Data Fictícia", titulo_dia: "Chegada e Exploração Inicial", atividades: [
-                            { titulo: "Check-in no Hotel", horario: "14:00", descricao: "Acomode-se e prepare-se para a aventura." },
-                            { titulo: "Passeio pelo Centro Histórico", horario: "16:00", descricao: "Caminhe pelas ruas charmosas e sinta a atmosfera local." },
-                            { titulo: "Jantar de Boas-Vindas", horario: "20:00", descricao: "Experimente a culinária local em um restaurante recomendado." }
-                        ]}
-                    ]
-                };
-                renderItinerary(mockData);
-
+                const response = await fetch('/api/generate-trip', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData),
+                });
+                if (!response.ok) {
+                    throw new Error(`Erro na API: ${response.statusText}`);
+                }
+                const data = await response.json();
+                renderItinerary(data);
             } catch (error) {
                 resultsContainer.innerHTML = `<p style="color: red; text-align: center;">Ocorreu um erro ao gerar seu roteiro. Tente novamente.</p>`;
                 resultsContainer.style.display = 'block';
