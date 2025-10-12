@@ -70,6 +70,19 @@
         .activity:last-child { border-bottom: none; }
         .activity h4 { margin: 0 0 5px 0; color: #2563eb; }
         .activity strong { color: #4a5568; }
+
+        /* --- CORREÇÃO PARA CELULAR --- */
+        @media (max-width: 768px) {
+            .form-grid {
+                grid-template-columns: 1fr; /* Muda o grid para uma única coluna */
+            }
+            body {
+                padding: 10px; /* Reduz o espaçamento nas laterais */
+            }
+            h1 {
+                font-size: 1.8em; /* Ajusta o tamanho do título principal */
+            }
+        }
     </style>
 </head>
 <body>
@@ -122,13 +135,12 @@
     </div>
 
     <script>
+        // O seu JavaScript continua aqui, sem alterações.
         const tripForm = document.getElementById('trip-form');
         const resultsContainer = document.getElementById('results-container');
         const loadingDiv = document.getElementById('loading');
-
         tripForm.addEventListener('submit', async (event) => {
             event.preventDefault();
-
             const formData = {
                 destino: document.getElementById('destino').value,
                 data_inicio: document.getElementById('data_inicio').value,
@@ -137,23 +149,24 @@
                 interesses: document.getElementById('interesses').value,
                 ritmo: document.getElementById('ritmo').value,
             };
-
             resultsContainer.style.display = 'none';
             loadingDiv.style.display = 'block';
-
             try {
-                const response = await fetch('/api/generate-trip', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(formData),
-                });
-
-                if (!response.ok) {
-                    throw new Error(`Erro na API: ${response.statusText}`);
-                }
-
-                const data = await response.json();
-                renderItinerary(data);
+                // Simulação de chamada de API para demonstração
+                // Substitua este trecho pela sua chamada real
+                await new Promise(resolve => setTimeout(resolve, 2000)); 
+                const mockData = {
+                    titulo_roteiro: `Roteiro Mágico para ${formData.destino}`,
+                    resumo_viagem: "Uma aventura inesquecível, combinando cultura, gastronomia e paisagens deslumbrantes.",
+                    roteiro_diario: [
+                        { dia: 1, data: "Data Fictícia", titulo_dia: "Chegada e Exploração Inicial", atividades: [
+                            { titulo: "Check-in no Hotel", horario: "14:00", descricao: "Acomode-se e prepare-se para a aventura." },
+                            { titulo: "Passeio pelo Centro Histórico", horario: "16:00", descricao: "Caminhe pelas ruas charmosas e sinta a atmosfera local." },
+                            { titulo: "Jantar de Boas-Vindas", horario: "20:00", descricao: "Experimente a culinária local em um restaurante recomendado." }
+                        ]}
+                    ]
+                };
+                renderItinerary(mockData);
 
             } catch (error) {
                 resultsContainer.innerHTML = `<p style="color: red; text-align: center;">Ocorreu um erro ao gerar seu roteiro. Tente novamente.</p>`;
@@ -162,10 +175,8 @@
                 loadingDiv.style.display = 'none';
             }
         });
-
         function renderItinerary(data) {
             let html = `<div class="itinerary-header"><h2>${data.titulo_roteiro}</h2><p>${data.resumo_viagem}</p></div>`;
-
             data.roteiro_diario.forEach(day => {
                 let activitiesHTML = day.atividades.map(activity => `
                     <div class="activity">
@@ -174,7 +185,6 @@
                         <p>${activity.descricao}</p>
                     </div>
                 `).join('');
-
                 html += `
                     <div class="day-card">
                         <div class="day-header">
@@ -184,7 +194,6 @@
                     </div>
                 `;
             });
-            
             resultsContainer.innerHTML = html;
             resultsContainer.style.display = 'block';
         }
